@@ -4,9 +4,9 @@ from pydantic import BaseModel
 
 import asyncio
 
-from google.adk.runners import Runner
-from google.adk.sessions import InMemorySessionService
-from google.genai import types
+# from google.adk.runners import Runner
+# from google.adk.sessions import InMemorySessionService
+# from google.genai import types
 
 from nolan_agent import root_agent
 
@@ -28,13 +28,13 @@ app.add_middleware(
 # ADK SETUP
 # ==========================
 
-session_service = InMemorySessionService()
+# session_service = InMemorySessionService()
 
-runner = Runner(
-    agent=root_agent,
-    app_name="nolan_agent",
-    session_service=session_service
-)
+# runner = Runner(
+#     agent=root_agent,
+#     app_name="nolan_agent",
+#     session_service=session_service
+# )
 
 # ==========================
 # REQUEST MODEL
@@ -49,35 +49,37 @@ class QueryRequest(BaseModel):
 
 async def get_agent_response(query: str):
 
-    session = await session_service.create_session(
-        app_name="nolan_agent",
-        user_id="frontend_user"
-    )
-
-    message = types.Content(
-        role="user",
-        parts=[types.Part(text=query)]
-    )
-
-    final_response = ""
-
-    async for event in runner.run_async(
-        user_id="frontend_user",
-        session_id=session.id,
-        new_message=message
-    ):
-
-        if hasattr(event, "content"):
-
-            parts = getattr(event.content, "parts", [])
-
-            for part in parts:
-
-                if hasattr(part, "text") and part.text:
-
-                    final_response += part.text
-
-    return final_response
+    # session = await session_service.create_session(
+    #     app_name="nolan_agent",
+    #     user_id="frontend_user"
+    # )
+    # 
+    # message = types.Content(
+    #     role="user",
+    #     parts=[types.Part(text=query)]
+    # )
+    # 
+    # final_response = ""
+    # 
+    # async for event in runner.run_async(
+    #     user_id="frontend_user",
+    #     session_id=session.id,
+    #     new_message=message
+    # ):
+    # 
+    #     if hasattr(event, "content"):
+    # 
+    #         parts = getattr(event.content, "parts", [])
+    # 
+    #         for part in parts:
+    # 
+    #             if hasattr(part, "text") and part.text:
+    # 
+    #                 final_response += part.text
+    # 
+    # return final_response
+    
+    return await asyncio.to_thread(root_agent.get_agent_response, query)
 
 # ==========================
 # ROUTE

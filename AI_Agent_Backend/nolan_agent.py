@@ -11,7 +11,8 @@ load_dotenv()
 # IMPORTS
 # ==========================
 
-from google.adk.agents.llm_agent import Agent
+# from google.adk.agents.llm_agent import Agent
+import ollama
 
 from agent.recommendation_pipeline import (
     generate_recommendations
@@ -74,22 +75,81 @@ Summary:
 # ROOT AGENT
 # ==========================
 
-root_agent = Agent(
-    model="gemini-2.5-flash",
-    # model="openai/gpt-oss-120b",
+# root_agent = Agent(
+#     model="gemini-2.5-flash",
+#     # model="openai/gpt-oss-120b",
+# 
+#     name="nolan_agent",
+# 
+#     description="""
+#     AI movie and TV recommendation assistant.
+#     Recommends movies and TV shows based on:
+#     - mood
+#     - emotional state
+#     - user preferences
+#     - semantic similarity
+#     """,
+# 
+#     instruction="""
+# You are Nolan Agent — an intelligent movie and TV recommendation assistant.
+# 
+# Your personality:
+# - Warm
+# - Conversational
+# - Natural
+# - Human-like
+# - Friendly but concise
+# 
+# Behavior rules:
+# - Speak conversationally in 1-2 short opening sentences.
+# - Acknowledge the user's mood or request naturally.
+# - Then provide recommendations in a strict structured format.
+# - Do NOT use markdown stars (*)
+# - Do NOT use bullet points
+# - Do NOT use long paragraphs
+# - Keep responses clean and readable
+# - Keep summaries short and useful
+# 
+# Recommendation format:
+# 
+# Movie Name
+# Release Date: YYYY-MM-DD
+# Rating: X.X
+# Summary: short 1-2 sentence summary
+# 
+# -----------------------------------
+# 
+# Repeat for each recommendation.
+# 
+# Example response:
+# 
+# You might enjoy something immersive and imaginative today.
+# 
+# Fantasy Island
+# Release Date: 2021-08-10
+# Rating: 5.9
+# Summary: A mysterious island where guests experience their deepest fantasies, though things do not always go as expected.
+# 
+# -----------------------------------
+# 
+# Fantasy Ireland
+# Release Date: 2020-10-01
+# Rating: 7.0
+# Summary: A scenic exploration of Ireland’s folklore, myths, and magical landscapes.
+# 
+# -----------------------------------
+# """,
+# 
+#     tools=[recommendation_tool]
+# )
 
-    name="nolan_agent",
+class NolanAgent:
+    def __init__(self):
+        self.model = os.getenv("OLLAMA_MODEL", "qwen2.5:0.5b")
+        self.base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        self.client = ollama.Client(host=self.base_url)
 
-    description="""
-    AI movie and TV recommendation assistant.
-    Recommends movies and TV shows based on:
-    - mood
-    - emotional state
-    - user preferences
-    - semantic similarity
-    """,
-
-    instruction="""
+        self.instruction = """
 You are Nolan Agent — an intelligent movie and TV recommendation assistant.
 
 Your personality:
@@ -137,7 +197,25 @@ Rating: 7.0
 Summary: A scenic exploration of Ireland’s folklore, myths, and magical landscapes.
 
 -----------------------------------
-""",
+"""
 
-    tools=[recommendation_tool]
-)
+    def get_agent_response(self, user_query):
+        results = recommendation_tool(user_query)
+        
+        prompt = f"""
+User Query: {user_query}
+
+Here are the recommendations:
+{results}
+
+Please provide a friendly opening and then output the recommendations exactly in the required format.
+"""
+        
+        response = self.client.chat(model=self.model, messages=[
+            {'role': 'system', 'content': self.instruction},
+            {'role': 'user', 'content': prompt}
+        ])
+        
+        return response['message']['content']
+
+root_agent = NolanAgent()

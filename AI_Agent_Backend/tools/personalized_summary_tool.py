@@ -1,6 +1,7 @@
 import os
 from dotenv import load_dotenv
-from google import genai
+# from google import genai
+import ollama
 
 # ==========================
 # LOAD ENV VARIABLES
@@ -12,21 +13,18 @@ load_dotenv()
 # GEMINI CLIENT
 # ==========================
 
-client = genai.Client(
-    api_key=os.getenv("GOOGLE_API_KEY")
-)
+# client = genai.Client(
+#     api_key=os.getenv("GOOGLE_API_KEY")
+# )
 
-# ==========================
-# PERSONALIZED SUMMARY
-# ==========================
+class PersonalizedSummaryTool:
+    def __init__(self):
+        self.model = os.getenv("OLLAMA_MODEL", "qwen2.5:0.5b")
+        self.base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        self.client = ollama.Client(host=self.base_url)
 
-def generate_personalized_summary(
-    title,
-    overview,
-    user_query
-):
-
-    prompt = f"""
+    def generate(self, title, overview, user_query):
+        prompt = f"""
 User request:
 {user_query}
 
@@ -46,9 +44,26 @@ Rules:
 - avoid spoilers
 """
 
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt
-    )
+        # response = client.models.generate_content(
+        #     model="gemini-2.5-flash",
+        #     contents=prompt
+        # )
+        
+        response = self.client.chat(model=self.model, messages=[
+            {'role': 'user', 'content': prompt}
+        ])
 
-    return response.text.strip()
+        return response['message']['content'].strip()
+
+_tool_instance = PersonalizedSummaryTool()
+
+# ==========================
+# PERSONALIZED SUMMARY
+# ==========================
+
+def generate_personalized_summary(
+    title,
+    overview,
+    user_query
+):
+    return _tool_instance.generate(title, overview, user_query)

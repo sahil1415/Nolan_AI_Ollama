@@ -1,8 +1,8 @@
 import asyncio
 
-from google.adk.runners import Runner
-from google.adk.sessions import InMemorySessionService
-from google.genai import types
+# from google.adk.runners import Runner
+# from google.adk.sessions import InMemorySessionService
+# from google.genai import types
 
 from nolan_agent import root_agent
 
@@ -10,13 +10,13 @@ from nolan_agent import root_agent
 # SESSION SERVICE
 # ==========================
 
-session_service = InMemorySessionService()
+# session_service = InMemorySessionService()
 
-runner = Runner(
-    agent=root_agent,
-    app_name="nolan_movie_agent",
-    session_service=session_service
-)
+# runner = Runner(
+#     agent=root_agent,
+#     app_name="nolan_movie_agent",
+#     session_service=session_service
+# )
 
 # ==========================
 # MAIN LOOP
@@ -24,10 +24,10 @@ runner = Runner(
 
 async def main():
 
-    session = await session_service.create_session(
-        app_name="nolan_movie_agent",
-        user_id="local_user"
-    )
+    # session = await session_service.create_session(
+    #     app_name="nolan_movie_agent",
+    #     user_id="local_user"
+    # )
 
     print("Nolan Agent Ready")
     print("Type 'exit' to quit\n")
@@ -39,21 +39,24 @@ async def main():
         if user_input.lower() == "exit":
             break
 
-        message = types.Content(
-            role="user",
-            parts=[types.Part(text=user_input)]
-        )
+        # message = types.Content(
+        #     role="user",
+        #     parts=[types.Part(text=user_input)]
+        # )
 
         print("\nAgent:")
 
-        async for event in runner.run_async(
-            user_id="local_user",
-            session_id=session.id,
-            new_message=message
-        ):
-
-            if hasattr(event, "content"):
-                print(event.content)
+        # async for event in runner.run_async(
+        #     user_id="local_user",
+        #     session_id=session.id,
+        #     new_message=message
+        # ):
+        # 
+        #     if hasattr(event, "content"):
+        #         print(event.content)
+        
+        response = root_agent.get_agent_response(user_input)
+        print(response)
 
         print()
 
